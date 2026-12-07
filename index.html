@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#111329"><meta name="description" content="YS Chat - مجتمعات عامة آمنة">
+<meta name="theme-color" content="#111329"><link rel="manifest" href="/manifest.webmanifest"><meta name="description" content="YS Chat - مجتمعات عامة آمنة">
 <title>YS Chat</title>
 <style>
 :root{color-scheme:dark;--bg:#101226;--card:#1b1e38;--line:#343957;--muted:#aeb4d0;--pink:#f45c9a;--purple:#8b6cff}
@@ -42,5 +42,6 @@ async function reportPost(p){let reason=prompt('سبب الإبلاغ:');if(!rea
 async function blockUser(id){if(!confirm('حظر هذا العضو؟'))return;let {error}=await db.from('user_blocks').insert({blocker_id:user.id,blocked_id:id});if(error&&error.code!=='23505')return alert('تعذر الحظر.');await loadPosts()}
 db.auth.onAuthStateChange((_e,s)=>{user=s?.user||null;authUI()});
 const {data:{session}}=await db.auth.getSession();user=session?.user||null;authUI();await loadRooms();$('connection').textContent='تم الاتصال بقاعدة البيانات';$('connection').className='status';
+if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(()=>{});}
 </script>
 </body></html>
