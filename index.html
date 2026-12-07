@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111329"><meta name="description" content="YS Chat - مجتمعات عامة آمنة">
+<title>YS Chat</title>
+<style>
+:root{color-scheme:dark;--bg:#101226;--card:#1b1e38;--line:#343957;--muted:#aeb4d0;--pink:#f45c9a;--purple:#8b6cff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 90% 0,#302253,transparent 35%),var(--bg);color:#fff;font-family:system-ui,Arial,sans-serif;padding-bottom:40px}
+header{padding:18px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff18;position:sticky;top:0;background:#101226ee;backdrop-filter:blur(12px)}
+.brand{font-size:23px;font-weight:900}.logo{display:inline-grid;place-items:center;width:38px;height:38px;border-radius:13px;background:linear-gradient(135deg,var(--pink),var(--purple));margin-left:8px}
+main{max-width:760px;margin:auto;padding:16px}.hero,.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:16px}.hero{background:linear-gradient(120deg,#7248c6,#d84e91)}
+h1{font-size:23px;margin:0 0 8px}h2{font-size:18px;margin:0 0 12px}.muted,.hint{color:var(--muted);font-size:13px}.row{display:flex;gap:8px;flex-wrap:wrap}input,textarea{width:100%;background:#11152b;border:1px solid var(--line);border-radius:12px;padding:12px;color:white;margin:5px 0;font:inherit}textarea{min-height:90px;resize:vertical}
+button{border:0;border-radius:12px;padding:11px 15px;background:linear-gradient(120deg,var(--pink),var(--purple));color:white;font-weight:800;font:inherit;cursor:pointer}button.secondary{background:#292e4d;border:1px solid var(--line)}button:disabled{opacity:.5}
+.room{display:block;width:100%;text-align:right;background:#242946;border:1px solid var(--line);margin:7px 0}.room.active{border-color:var(--pink);background:#39284f}.post{padding:13px 0;border-bottom:1px solid var(--line)}.post:last-child{border:0}.post small{color:var(--muted)}.post-actions{display:flex;gap:8px;margin-top:8px}.post-actions button{font-size:12px;padding:6px 10px}.status{font-size:12px;color:#78e0b8}.error{color:#ff9bad}.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="brand"><span class="logo">YS</span>YS Chat</div><span id="connection" class="muted">جارٍ الاتصال…</span></header>
+<main>
+<section class="hero"><h1>مجتمعك، ألعابك، واهتماماتك</h1><p>مساحات عامة للنقاش المحترم ومشاركة الاهتمامات.</p><span class="hint">نسخة مجتمعات آمنة — لا توجد رسائل خاصة مفتوحة مع الغرباء.</span></section>
+<section class="panel" id="authPanel"><h2>حسابك</h2><div id="signedOut"><input id="displayName" placeholder="اسم العرض (للتسجيل)"><input id="email" type="email" placeholder="البريد الإلكتروني" autocomplete="email"><input id="password" type="password" placeholder="كلمة المرور (8 أحرف على الأقل)" autocomplete="current-password"><div class="row"><button id="signup">إنشاء حساب</button><button class="secondary" id="signin">دخول</button></div><p id="authMessage" class="hint"></p></div><div id="signedIn" class="hidden"><p id="accountLabel"></p><button class="secondary" id="signout">تسجيل الخروج</button></div></section>
+<section class="panel"><h2>المجتمعات</h2><div id="roomList" class="muted">تحميل المجتمعات…</div></section>
+<section class="panel"><h2 id="roomTitle">اختر مجتمعًا</h2><p id="roomDescription" class="muted"></p><div id="composer" class="hidden"><textarea id="postBody" maxlength="1000" placeholder="شارك فكرة أو سؤالًا باحترام…"></textarea><button id="submitPost">إرسال للمراجعة</button><p class="hint">لن تظهر مشاركتك إلا بعد مراجعتها والموافقة عليها.</p></div><div id="posts" class="muted">اختر مجتمعًا لعرض المشاركات.</div></section>
+<footer class="hint">YS Chat • احمِ خصوصيتك، ولا تشارك معلوماتك الشخصية.</footer>
+</main>
+<script type="module">
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+const db=createClient('https://tsouprhzuhedjyhxvnfb.supabase.co','sb_publishable_rcT1Nn3Rsc7QLIT4dIbzlA_jEnZYlPU');
+const $=id=>document.getElementById(id);let user=null,rooms=[],active=null,blocked=[];
+function message(id,s,err=false){$(id).textContent=s;$(id).className=err?'hint error':'hint'}
+function authUI(){ $('signedOut').classList.toggle('hidden',!!user);$('signedIn').classList.toggle('hidden',!user);$('accountLabel').textContent=user?'تم تسجيل الدخول: '+user.email:'';$('composer').classList.toggle('hidden',!user)}
+async function profile(u,name){if(!u)return;await db.from('profiles').upsert({id:u.id,display_name:name||u.user_metadata?.display_name||'عضو YS',preferred_language:'ar'},{onConflict:'id'})}
+$('signup').onclick=async()=>{let email=$('email').value.trim(),password=$('password').value,name=$('displayName').value.trim();if(!email||password.length<8||name.length<2)return message('authMessage','أدخل بريدًا صحيحًا واسم عرض وكلمة مرور من 8 أحرف.',true);let {data,error}=await db.auth.signUp({email,password,options:{data:{display_name:name}}});if(error)return message('authMessage',error.message,true);user=data.user;if(data.session)await profile(user,name);authUI();message('authMessage',data.session?'تم إنشاء الحساب.':'تحقق من بريدك الإلكتروني لتأكيد الحساب.')}
+$('signin').onclick=async()=>{let {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)return message('authMessage',error.message,true);user=data.user;await profile(user);authUI();message('authMessage','تم تسجيل الدخول.')}
+$('signout').onclick=async()=>{await db.auth.signOut();user=null;authUI();message('authMessage','تم تسجيل الخروج.')}
+async function loadRooms(){let {data,error}=await db.from('community_rooms').select('id,name,description').eq('is_active',true).order('created_at');if(error){$('roomList').textContent='تعذر تحميل المجتمعات: '+error.message;return}rooms=data||[];$('roomList').replaceChildren();rooms.forEach(r=>{let b=document.createElement('button');b.className='room'+(active?.id===r.id?' active':'');b.textContent=r.name+' — '+r.description;b.onclick=()=>selectRoom(r);$('roomList').append(b)})}
+async function selectRoom(r){active=r;$('roomTitle').textContent=r.name;$('roomDescription').textContent=r.description;await loadRooms();await loadPosts()}
+async function loadPosts(){if(!active)return;let {data,error}=await db.from('room_posts').select('id,user_id,body,created_at').eq('room_id',active.id).eq('moderation_status','approved').order('created_at',{ascending:false}).limit(50);let box=$('posts');box.replaceChildren();if(error){box.textContent='تعذر تحميل المشاركات.';return}if(user){let b=await db.from('user_blocks').select('blocked_id').eq('blocker_id',user.id);blocked=(b.data||[]).map(x=>x.blocked_id)}let visible=(data||[]).filter(p=>!blocked.includes(p.user_id));if(!visible.length){box.textContent='لا توجد مشاركات معتمدة حتى الآن.';return}visible.forEach(p=>{let article=document.createElement('article');article.className='post';let body=document.createElement('p');body.textContent=p.body;let meta=document.createElement('small');meta.textContent='عضو مجتمع • '+new Date(p.created_at).toLocaleString('ar');article.append(meta,body);if(user&&p.user_id!==user.id){let actions=document.createElement('div');actions.className='post-actions';let report=document.createElement('button');report.className='secondary';report.textContent='إبلاغ';report.onclick=()=>reportPost(p);let block=document.createElement('button');block.className='secondary';block.textContent='حظر العضو';block.onclick=()=>blockUser(p.user_id);actions.append(report,block);article.append(actions)}box.append(article)})}
+$('submitPost').onclick=async()=>{if(!user)return message('authMessage','سجّل الدخول أولًا.',true);let body=$('postBody').value.trim();if(!active||!body)return;let {error}=await db.from('room_posts').insert({room_id:active.id,user_id:user.id,body,moderation_status:'pending'});if(error){alert('تعذر الإرسال: '+error.message);return}$('postBody').value='';alert('وصلت المشاركة للمراجعة قبل النشر.')}
+async function reportPost(p){let reason=prompt('سبب الإبلاغ:');if(!reason||reason.trim().length<3)return;let {error}=await db.from('user_reports').insert({reporter_id:user.id,reported_user_id:p.user_id,post_id:p.id,reason:reason.trim().slice(0,500)});alert(error?'تعذر إرسال البلاغ.':'تم إرسال البلاغ للمراجعة.')}
+async function blockUser(id){if(!confirm('حظر هذا العضو؟'))return;let {error}=await db.from('user_blocks').insert({blocker_id:user.id,blocked_id:id});if(error&&error.code!=='23505')return alert('تعذر الحظر.');await loadPosts()}
+db.auth.onAuthStateChange((_e,s)=>{user=s?.user||null;authUI()});
+const {data:{session}}=await db.auth.getSession();user=session?.user||null;authUI();await loadRooms();$('connection').textContent='تم الاتصال بقاعدة البيانات';$('connection').className='status';
+</script>
+</body></html>
