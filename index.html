@@ -32,7 +32,7 @@ async function auth(kind){let email=$('email').value.trim(),password=$('password
 $('login').onclick=()=>auth('login');$('signup').onclick=()=>auth('signup');sb.auth.getSession().then(({data})=>{if(data.session){user=data.session.user;openApp()}});
 function openApp(){$('auth').classList.add('hidden');$('app').classList.remove('hidden');$('status').textContent='متصل';$('account').textContent='تم تسجيل الدخول: '+user.email;loadRooms();loadWallet()}
 $('logout').onclick=async()=>{await leaveRoom();await sb.auth.signOut();location.reload()};
-async function loadWallet(){let {data}=await sb.from('coin_wallets').select('balance').eq('user_id',user.id).maybeSingle();if(data){wallet=data.balance;say('coins',wallet)}}
+async function loadWallet(){let {data,error}=await sb.rpc('get_or_create_coin_wallet');if(error){say('giftMsg','تعذر تحميل رصيد الكوينز');return}wallet=Number(data??0);say('coins',wallet)}
 async function loadRooms(){let {data,error}=await sb.from('community_rooms').select('id,name,description').eq('is_active',true);if(error)return say('communities','تعذر تحميل المجتمعات');$('communities').innerHTML='';(data||[]).forEach(r=>{let d=document.createElement('button');d.className='secondary item';d.style.width='100%';d.style.textAlign='right';let b=document.createElement('strong'),p=document.createElement('span');b.textContent=r.name;p.textContent=r.description||'مجتمع عام';p.className='muted small';d.append(b,p);d.onclick=()=>selectCommunity(r);$('communities').append(d)})}
 let activeCommunity=null;
 async function selectCommunity(r){activeCommunity=r;say('communityTitle',r.name);$('composer').classList.remove('hidden');await loadPosts()}
